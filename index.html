@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rifa da Sorte 🍀 Clover Girl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root{
+    --cream:#FFF8F1; --card:#FFFFFF; --green:#5C9468; --green-dark:#3E6B48; --green-pale:#E6F0E6;
+    --pink:#F3A6C6; --pink-pale:#FDE9F1; --lavender:#B79CE0; --lavender-pale:#F1E9FB;
+    --gold:#E8B84B; --ink:#3A332B; --muted:#948C7E; --line:#EFE6D8;
+    --shadow: 0 12px 32px rgba(92,148,104,.14); --radius: 20px;
+  }
+  *{box-sizing:border-box;}
+  html,body{ margin:0; background:var(--cream); color:var(--ink); font-family:'Nunito',sans-serif; -webkit-font-smoothing:antialiased; }
+  h1,h2,h3,.brand,.tab,.btn,.badge{font-family:'Fredoka',sans-serif;}
+  .mono{font-family:'Space Mono',monospace; letter-spacing:1px;}
+  body::before, body::after{ content:""; position:fixed; z-index:-1; border-radius:50%; filter:blur(60px); opacity:.35; }
+  body::before{ width:340px; height:340px; background:var(--pink); top:-120px; right:-100px; }
+  body::after{ width:380px; height:380px; background:var(--lavender); bottom:-140px; left:-120px; }
+  .wrap{ max-width:980px; margin:0 auto; padding:0 20px 80px; }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; padding:22px 0 14px; gap:16px; flex-wrap:wrap; }
+  .brand{ display:flex; align-items:center; gap:10px; font-size:22px; font-weight:700; color:var(--green-dark); }
+  .brand small{ display:block; font-family:'Nunito',sans-serif; font-weight:600; font-size:11px; color:var(--muted); letter-spacing:.4px; }
+  .brand .leaf{ font-size:28px; }
+  .tabs{ display:flex; gap:8px; background:var(--card); padding:6px; border-radius:999px; box-shadow:var(--shadow); flex-wrap:wrap; }
+  .tab{ border:none; background:transparent; padding:9px 16px; border-radius:999px; font-size:14px; font-weight:600; color:var(--muted); cursor:pointer; transition:.2s; }
+  .tab.active{ background:var(--green); color:#fff; }
+  .tab:not(.active):hover{ background:var(--green-pale); color:var(--green-dark); }
+  .view{ display:none; animation:fade .35s ease; }
+  .view.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  .card{ background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:26px; margin-bottom:22px; border:1px solid var(--line); }
+  .card h2{ margin:0 0 4px; font-size:20px; color:var(--green-dark); }
+  .card h3{ margin:0 0 10px; font-size:16px; color:var(--green-dark); }
+  .subtitle{ color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+  .hero{ text-align:center; padding:38px 24px 30px; }
+  .hero .leaf-big{ font-size:44px; display:block; margin-bottom:6px; }
+  .hero h1{ font-size:28px; margin:0 0 8px; color:var(--green-dark); }
+  .hero p{ color:var(--muted); margin:0; font-size:14.5px; }
+  label{ font-size:13px; font-weight:700; color:var(--green-dark); display:block; margin-bottom:6px; }
+  .field{ margin-bottom:16px; }
+  select, input[type=text], input[type=password], input[type=number]{
+    width:100%; padding:12px 14px; border-radius:14px; border:2px solid var(--line);
+    font-family:'Nunito',sans-serif; font-size:15px; background:#fff; color:var(--ink); transition:.2s;
+  }
+  input:focus, select:focus{ outline:none; border-color:var(--green); }
+  .row{ display:flex; gap:14px; flex-wrap:wrap; }
+  .row > .field{ flex:1; min-width:160px; }
+  .btn{ border:none; border-radius:999px; padding:12px 22px; font-size:14.5px; font-weight:700; cursor:pointer; transition:.2s; display:inline-flex; align-items:center; gap:8px; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn-primary{ background:var(--green); color:#fff; }
+  .btn-primary:not(:disabled):hover{ background:var(--green-dark); transform:translateY(-1px); }
+  .btn-ghost{ background:var(--green-pale); color:var(--green-dark); }
+  .btn-gold{ background:var(--gold); color:#5a4212; }
+  .btn-sm{ padding:8px 14px; font-size:13px; }
+  .badge{ display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+  .badge-open{ background:var(--green-pale); color:var(--green-dark); }
+  .badge-closed{ background:#EDE7E1; color:var(--muted); }
+  .badge-public{ background:var(--lavender-pale); color:#5c3f8c; }
+  .empty{ text-align:center; padding:30px 10px; color:var(--muted); font-size:14px; }
+  .empty .leaf{ font-size:30px; display:block; margin-bottom:8px; }
+  .code-chip{ display:inline-flex; align-items:center; gap:10px; background:var(--green-pale); border:2px dashed var(--green); border-radius:14px; padding:10px 16px; font-size:20px; font-weight:700; color:var(--green-dark); }
+  .grid-numeros{ display:grid; grid-template-columns:repeat(10,1fr); gap:8px; margin-top:14px; }
+  @media (max-width:640px){ .grid-numeros{ grid-template-columns:repeat(6,1fr);} }
+  .ticket{ aspect-ratio:1; border-radius:10px; display:flex; align-items:center; justify-content:center; font-family:'Space Mono',monospace; font-weight:700; font-size:13px; cursor:pointer; border:2px dashed var(--line); background:#fff; color:var(--ink); transition:.15s; position:relative; }
+  .ticket.livre:hover{ border-color:var(--green); background:var(--green-pale); transform:translateY(-2px); }
+  .ticket.ocupado{ background:#EDE7E1; color:#b6ada0; border-style:solid; border-color:#e3dacb; cursor:not-allowed; }
+  .ticket.meu{ background:var(--pink); color:#5c2b41; border-style:solid; border-color:var(--pink); cursor:not-allowed; }
+  .ticket.vencedor{ background:var(--gold); color:#5a4212; border-color:var(--gold); animation:pulse 1s infinite; }
+  .ticket.somente-leitura{ cursor:default; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(232,184,75,.5);} 50%{ box-shadow:0 0 0 8px rgba(232,184,75,0);} }
+  .legenda{ display:flex; gap:18px; flex-wrap:wrap; margin-top:16px; font-size:12.5px; color:var(--muted); }
+  .legenda span{ display:inline-flex; align-items:center; gap:6px; }
+  .dot{ width:12px; height:12px; border-radius:4px; display:inline-block; }
+  .fichas-box{ display:flex; align-items:center; justify-content:space-between; background:var(--pink-pale); border-radius:16px; padding:14px 18px; margin-bottom:6px; flex-wrap:wrap; gap:10px; }
+  .fichas-box .num{ font-size:26px; font-weight:700; color:#5c2b41; font-family:'Fredoka',sans-serif; }
+  .meus-numeros{ background:var(--green-pale); border-radius:16px; padding:16px 18px; margin:16px 0; }
+  .meus-numeros .titulo{ font-size:13px; font-weight:700; color:var(--green-dark); margin-bottom:10px; }
+  .chips-numeros{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip-numero{
+    background:var(--green-dark); color:#fff; font-family:'Space Mono',monospace; font-weight:700;
+    font-size:14px; padding:6px 12px; border-radius:10px;
+  }
+  .meus-numeros.vazio{ color:var(--muted); font-size:13.5px; font-weight:600; background:transparent; padding:0; }
+  .cadastro-box{
+    background:var(--lavender-pale); border-radius:16px; padding:16px 18px; margin:16px 0; border:1px dashed var(--lavender);
+  }
+  .cadastro-box .titulo{ font-size:13.5px; font-weight:700; color:#5c3f8c; margin-bottom:10px; }
+  .cadastro-box .campos{ display:flex; gap:10px; flex-wrap:wrap; }
+  .cadastro-box .campos .field{ flex:1; min-width:140px; margin-bottom:0; }
+  .msg-ok{ color:var(--green-dark); font-size:13px; font-weight:700; margin-top:8px; min-height:16px; }
+  .rifa-escolha-item{
+    display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border:2px solid var(--line);
+    border-radius:14px; margin-bottom:8px; cursor:pointer; text-align:left; background:#fff; transition:.15s;
+  }
+  .rifa-escolha-item:hover{ border-color:var(--green); background:var(--green-pale); }
+  .list-item{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:14px 16px; border:1px solid var(--line); border-radius:14px; margin-bottom:10px; background:#fffdfa; }
+  .list-item .info strong{ color:var(--green-dark); }
+  .list-item .info small{ color:var(--muted); display:block; margin-top:2px; }
+  .progress{ background:var(--line); border-radius:999px; height:8px; width:140px; overflow:hidden; }
+  .progress > div{ background:var(--green); height:100%; }
+  .modal-overlay{ position:fixed; inset:0; background:rgba(58,51,43,.45); display:none; align-items:center; justify-content:center; z-index:100; padding:20px; }
+  .modal-overlay.show{ display:flex; }
+  .modal{ background:#fff; border-radius:22px; padding:30px; max-width:400px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.25); text-align:center; animation:pop .25s ease; }
+  @keyframes pop{ from{ transform:scale(.9); opacity:0;} to{ transform:scale(1); opacity:1;} }
+  .modal .leaf-big{ font-size:40px; display:block; margin-bottom:6px; }
+  .modal p{ color:var(--muted); font-size:14px; }
+  .modal-actions{ display:flex; gap:10px; justify-content:center; margin-top:18px; }
+  .msg-erro{ color:#B03A3A; font-size:13px; font-weight:700; margin-top:8px; min-height:16px; }
+  .resultado-numero{ font-family:'Space Mono',monospace; font-size:52px; font-weight:700; color:var(--gold); background:var(--green-dark); border-radius:18px; padding:18px; margin:14px 0; }
+  footer{ text-align:center; color:var(--muted); font-size:12.5px; padding:20px 0 10px; }
+  .toggle{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:700; color:var(--green-dark); }
+  .switch{ width:38px; height:22px; background:var(--line); border-radius:999px; position:relative; transition:.2s; }
+  .switch::after{ content:""; position:absolute; width:16px; height:16px; background:#fff; border-radius:50%; top:3px; left:3px; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  .switch.on{ background:var(--green); }
+  .switch.on::after{ left:19px; }
+  .lock-banner{ background:var(--lavender-pale); border:2px dashed var(--lavender); border-radius:16px; padding:16px 18px; text-align:center; margin-top:16px; color:#5c3f8c; font-weight:700; font-size:14px; }
+  .aviso-config{ background:#FDEDED; border:2px dashed #E39B9B; color:#8a2c2c; border-radius:16px; padding:16px 20px; font-size:13.5px; margin-bottom:22px; }
+  .aviso-flutuante{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--green-dark); color:#fff; padding:12px 22px; border-radius:999px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25); font-family:'Fredoka',sans-serif; font-weight:600; font-size:14px;
+    display:flex; align-items:center; gap:8px; z-index:200; opacity:0; pointer-events:none; transition:.25s;
+  }
+  .aviso-flutuante.show{ opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+  .aviso-flutuante.pouco{ background:var(--pink); color:#5c2b41; }
+  .aviso-flutuante.esgotado{ background:var(--gold); color:#5a4212; }
+  @media (max-width:640px){ .aviso-flutuante{ left:20px; right:20px; transform:translateY(20px); text-align:center; justify-content:center; } .aviso-flutuante.show{ transform:translateY(0); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand"><span class="leaf">🍀</span><div>Clover Girl <small>RIFA DA SORTE</small></div></div>
+    <div class="tabs">
+      <button class="tab active" data-view="participar" onclick="mudarView('participar')">🎟️ Participar</button>
+      <button class="tab" data-view="admin" onclick="mudarView('admin')">🔐 Admin</button>
+      <button class="tab" data-view="anteriores" onclick="mudarView('anteriores')">🏆 Sorteios anteriores</button>
+    </div>
+  </div>
+
+  <div class="aviso-config" id="aviso-config" style="display:none;">
+    ⚠️ Este site ainda não foi conectado ao banco de dados. Abra o arquivo, procure por <strong>FIREBASE_CONFIG</strong> e cole os dados do seu projeto Firebase (veja o passo a passo enviado junto com este arquivo).
+  </div>
+
+  <!-- ================= VIEW PARTICIPAR ================= -->
+  <div class="view active" id="view-participar">
+    <div class="card hero">
+      <span class="leaf-big">🍀🎀🍀</span>
+      <h1>Sua dose de sorte, Clover Girl!</h1>
+      <p>Confira os números que já saíram ou digite seu código para escolher os seus ✨</p>
+    </div>
+
+    <div class="card">
+      <h2>Consultar números (sem código)</h2>
+      <p class="subtitle">Veja quais números já foram escolhidos em cada rifa aberta.</p>
+      <div class="field">
+        <label>Escolha a rifa</label>
+        <select id="select-rifa-consulta" onchange="renderConsultaPublica()"></select>
+      </div>
+      <div id="consulta-publica-conteudo"></div>
+    </div>
+
+    <div class="card" id="card-entrar-cadastro">
+      <h2>🔑 Já tem cadastro?</h2>
+      <p class="subtitle">Se você já salvou seu WhatsApp e senha antes, entre aqui para ver seus números em qualquer aparelho — não precisa do código de novo.</p>
+      <div class="row">
+        <div class="field">
+          <label>WhatsApp (com DDD)</label>
+          <input type="text" id="input-telefone-login" placeholder="Ex: 21999998888" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Senha (4 dígitos)</label>
+          <input type="password" id="input-pin-login" placeholder="Ex: 1234" inputmode="numeric" maxlength="4">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="entrarComCadastro()">Entrar com meu cadastro 🍀</button>
+      <div class="msg-erro" id="erro-login-cadastro"></div>
+    </div>
+
+    <div class="card" id="card-entrar-codigo">
+      <h2>Entrar com meu código</h2>
+      <p class="subtitle">O código foi enviado pela administradora da rifa (WhatsApp, Instagram etc).</p>
+      <div class="row">
+        <div class="field" style="flex:2;">
+          <label>Código da rifa</label>
+          <input type="text" id="input-codigo-participante" placeholder="Ex: 7K9XQD" style="text-transform:uppercase;">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="entrarComCodigo()">Ver meus números 🍀</button>
+      <div class="msg-erro" id="erro-codigo-participante"></div>
+    </div>
+
+    <div id="area-jogo" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div>
+            <h2 id="titulo-rifa-participante" style="margin-bottom:2px;"></h2>
+            <p class="subtitle" id="status-rifa-participante" style="margin-bottom:0;"></p>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="sairDoCodigo()">🔄 Usar outro código</button>
+        </div>
+        <div class="fichas-box" style="margin-top:14px;">
+          <div>
+            <div style="font-size:13px; color:#5c2b41; font-weight:700;">Fichas disponíveis</div>
+            <div class="num" id="fichas-restantes">0</div>
+          </div>
+          <div style="text-align:right; font-size:13px; color:#5c2b41;">Cada número escolhido<br>consome <strong>1 ficha</strong> 🎀</div>
+        </div>
+        <div id="meus-numeros-participante"></div>
+        <div id="caixa-cadastro"></div>
+        <div id="banner-completa"></div>
+        <div id="banner-resultado"></div>
+        <div class="grid-numeros" id="grid-participante"></div>
+        <div class="legenda">
+          <span><span class="dot" style="background:#fff;border:2px dashed var(--line);"></span> Livre</span>
+          <span><span class="dot" style="background:var(--pink);"></span> Seu número</span>
+          <span><span class="dot" style="background:#EDE7E1;"></span> Ocupado</span>
+          <span><span class="dot" style="background:var(--gold);"></span> Número sorteado</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VIEW ADMIN ================= -->
+  <div class="view" id="view-admin">
+    <div class="card" id="login-admin">
+      <h2>Painel da administradora 🔐</h2>
+      <p class="subtitle">Digite sua senha para gerenciar as rifas.</p>
+      <div class="field"><label>Senha</label><input type="password" id="input-senha-admin" placeholder="••••••••" onkeydown="if(event.key==='Enter') tentarLoginAdmin()"></div>
+      <button class="btn btn-primary" onclick="tentarLoginAdmin()">Entrar</button>
+      <div class="msg-erro" id="erro-login-admin"></div>
+    </div>
+
+    <div id="painel-admin" style="display:none;">
+      <div class="card">
+        <h2>Criar nova rifa</h2>
+        <p class="subtitle">Cada rifa tem números de 1 até o total definido (padrão: 100).</p>
+        <div class="row">
+          <div class="field" style="flex:2;"><label>Nome da rifa</label><input type="text" id="input-nome-rifa" placeholder="Ex: Scoop Premium de Agosto"></div>
+          <div class="field"><label>Total de números</label><input type="number" id="input-total-rifa" value="100" min="2" max="500"></div>
+        </div>
+        <button class="btn btn-primary" onclick="criarNovaRifa()">Criar rifa 🍀</button>
+      </div>
+      <div class="card">
+        <h2>Rifas abertas</h2>
+        <p class="subtitle">Gere códigos para as participantes e acompanhe o preenchimento.</p>
+        <div id="lista-rifas-abertas"></div>
+      </div>
+      <div class="card">
+        <h2>Sorteios encerrados (consulta da administradora)</h2>
+        <p class="subtitle">Escolha quais resultados ficam visíveis publicamente em "Sorteios anteriores".</p>
+        <div id="lista-rifas-encerradas"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VIEW ANTERIORES ================= -->
+  <div class="view" id="view-anteriores">
+    <div class="card hero"><span class="leaf-big">🏆</span><h1>Sorteios anteriores</h1><p>Resultados liberados pela Clover Girl para consulta pública.</p></div>
+    <div class="card"><div id="lista-anteriores-publico"></div></div>
+  </div>
+
+  <footer>© 2026 Clover Girl 🍀 — feito com 🤍 para tornar seu dia mais especial</footer>
+</div>
+
+<div class="aviso-flutuante" id="aviso-flutuante"></div>
+
+<!-- ===== MODAIS ===== -->
+<div class="modal-overlay" id="modal-gerar-codigo">
+  <div class="modal">
+    <span class="leaf-big">🎁</span><h3>Gerar código para participante</h3>
+    <div class="field" style="text-align:left;"><label>Nome da participante (opcional)</label><input type="text" id="input-nome-participante" placeholder="Ex: Maria"></div>
+    <div class="field" style="text-align:left;"><label>Quantos números ela pode escolher?</label><input type="number" id="input-qtd-fichas" min="1" value="1" oninput="validarFichasModal()"></div>
+    <p class="subtitle" id="disponiveis-gerar-codigo" style="margin:-8px 0 4px; text-align:left;"></p>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="hideModal('modal-gerar-codigo')">Cancelar</button><button class="btn btn-primary" onclick="confirmarGerarCodigo()">Gerar código</button></div>
+    <div class="msg-erro" id="erro-gerar-codigo"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-codigo-gerado">
+  <div class="modal">
+    <span class="leaf-big">🍀</span><h3>Código gerado!</h3><p>Envie este código para a participante junto com a quantidade de fichas.</p>
+    <div class="code-chip mono" id="texto-codigo-gerado">------</div>
+    <div class="modal-actions"><button class="btn btn-primary" onclick="hideModal('modal-codigo-gerado')">Concluir</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-senha-sorteio">
+  <div class="modal">
+    <span class="leaf-big">🔐</span><h3>Confirmar sorteio</h3><p>Esta rifa está completa! Digite a senha da administradora para realizar o sorteio.</p>
+    <div class="field" style="text-align:left;"><input type="password" id="input-senha-sorteio" placeholder="Senha da administradora"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="hideModal('modal-senha-sorteio')">Cancelar</button><button class="btn btn-gold" onclick="confirmarSenhaSorteio()">Realizar sorteio 🎉</button></div>
+    <div class="msg-erro" id="erro-senha-sorteio"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-resultado">
+  <div class="modal">
+    <span class="leaf-big">🎉🍀🎉</span><h3>Temos uma vencedora!</h3>
+    <div class="resultado-numero mono" id="resultado-numero-texto">00</div>
+    <p id="resultado-participante-texto"></p>
+    <div class="modal-actions"><button class="btn btn-primary" onclick="hideModal('modal-resultado')">Fechar</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-escolher-rifa-cadastro">
+  <div class="modal">
+    <span class="leaf-big">🍀</span><h3>Você participa de mais de uma rifa</h3>
+    <p>Escolha qual você quer ver agora (dá para trocar depois pelo botão "Usar outro código").</p>
+    <div id="lista-rifas-cadastro"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="hideModal('modal-escolher-rifa-cadastro')">Fechar</button></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   1) COLE AQUI OS DADOS DO SEU PROJETO FIREBASE (gratuito).
+      Console: https://console.firebase.google.com
+      Crie um projeto -> Build -> Realtime Database -> criar banco
+      -> "Iniciar em modo de teste" -> depois cole as regras do
+      passo a passo que te enviei junto com este arquivo.
+      Em "Configurações do projeto" (ícone de engrenagem) -> Geral ->
+      "Seus apps" -> Web (</>) -> copie o objeto firebaseConfig abaixo.
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBiSUjeIhbZqPf2NE3Gk1PHcwZni3pzHdo",
+  authDomain: "sorteio-clover-girl.firebaseapp.com",
+  databaseURL: "https://sorteio-clover-girl-default-rtdb.firebaseio.com",
+  projectId: "sorteio-clover-girl",
+  storageBucket: "sorteio-clover-girl.firebasestorage.app",
+  messagingSenderId: "357027123639",
+  appId: "1:357027123639:web:16c3304873e06b5a481832"
+};
+
+// 2) Troque a senha da administradora aqui:
+const SENHA_ADMIN = "clover2026";
+
+/* ===================== não precisa mexer daqui pra baixo ===================== */
+
+let db = null;
+let rifasCache = {};
+let sessaoParticipante = null; // { rifaId, codigo }
+let pendingSorteioId = null;
+let rifaAlvoGeracao = null;
+let primeiraCargaFeita = false;
+
+try{
+  if(FIREBASE_CONFIG.apiKey !== "COLE_AQUI"){
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+    db.ref('rifas').on('value',
+      snap => {
+        rifasCache = snap.val() || {};
+        document.getElementById('aviso-config').style.display = 'none';
+        if(!primeiraCargaFeita){
+          primeiraCargaFeita = true;
+          tentarRestaurarSessaoSalva();
+        }
+        renderTudo();
+      },
+      erro => {
+        console.error('Erro ao conectar no Firebase:', erro);
+        const aviso = document.getElementById('aviso-config');
+        aviso.style.display = 'block';
+        aviso.innerHTML = '⚠️ Não foi possível ler os dados do banco (erro: <strong>' + erro.code + '</strong>). ' +
+          'Provavelmente as <strong>Regras</strong> do Realtime Database ainda não foram publicadas como <code>.read: true, .write: true</code> para o caminho "rifas". Confira no console do Firebase.';
+      }
+    );
+  } else {
+    document.getElementById('aviso-config').style.display = 'block';
+  }
+}catch(e){
+  const aviso = document.getElementById('aviso-config');
+  aviso.style.display = 'block';
+  aviso.innerHTML = '⚠️ Erro ao iniciar o Firebase: <strong>' + e.message + '</strong>. Confira se todos os valores do FIREBASE_CONFIG foram colados corretamente, sem aspas faltando ou sobrando.';
+  console.error(e);
+}
+
+function listaRifasArray(){
+  return Object.entries(rifasCache).map(([id, r]) => ({ id, ...r }))
+    .sort((a,b) => (a.criadaEm||0) - (b.criadaEm||0));
+}
+function numerosDaRifa(r){
+  const out = [];
+  for(let i=1;i<=r.total;i++){
+    out.push({ numero:i, ...(r.numeros && r.numeros[i] ? r.numeros[i] : {status:'livre'}) });
+  }
+  return out;
+}
+function contarOcupados(r){ return numerosDaRifa(r).filter(n => n.status==='ocupado').length; }
+function rifaCompleta(r){ return contarOcupados(r) === r.total; }
+function somaFichasReservadas(r){
+  const codigos = r.codigos || {};
+  return Object.values(codigos).reduce((soma, c) => soma + (c.fichasRestantes || 0), 0);
+}
+// números que ainda podem virar código novo (não estão ocupados nem já reservados por fichas de outros códigos)
+function numerosDisponiveisParaReserva(r){
+  return r.total - contarOcupados(r) - somaFichasReservadas(r);
+}
+function formatarData(ts){ return ts ? new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : ''; }
+function gerarCodigoAleatorio(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s=''; for(let i=0;i<6;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+
+function renderTudo(){
+  renderAdmin();
+  renderAnteriores();
+  renderSeletorConsulta();
+  renderConsultaPublica();
+  if(sessaoParticipante) renderParticipante();
+}
+
+/* ---------- navegação ---------- */
+function mudarView(nome){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+nome).classList.add('active');
+  document.querySelector('.tab[data-view="'+nome+'"]').classList.add('active');
+  atualizarAvisoParticipar();
+}
+function showModal(id){ document.getElementById(id).classList.add('show'); }
+function hideModal(id){
+  document.getElementById(id).classList.remove('show');
+  document.querySelectorAll('.msg-erro').forEach(e=>e.textContent='');
+  if(id === 'modal-gerar-codigo') atualizarAvisoParticipar();
+}
+
+/* ---------- aviso flutuante ---------- */
+function mostrarAvisoFlutuante(texto, nivel){
+  const el = document.getElementById('aviso-flutuante');
+  el.textContent = texto;
+  el.className = 'aviso-flutuante show' + (nivel ? ' ' + nivel : '');
+}
+function esconderAvisoFlutuante(){
+  document.getElementById('aviso-flutuante').classList.remove('show');
+}
+// mostra quantos números ainda faltam ser escolhidos na rifa que a pessoa está vendo (aba Participar)
+function atualizarAvisoParticipar(){
+  const viewAtiva = document.getElementById('view-participar').classList.contains('active');
+  if(!viewAtiva){ esconderAvisoFlutuante(); return; }
+
+  let rifa = sessaoParticipante ? rifasCache[sessaoParticipante.rifaId] : null;
+  if(!rifa){
+    const rifaId = document.getElementById('select-rifa-consulta').value;
+    rifa = rifasCache[rifaId];
+  }
+  if(!rifa){ esconderAvisoFlutuante(); return; }
+
+  const restantes = rifa.total - contarOcupados(rifa);
+  const nivel = restantes === 0 ? 'esgotado' : (restantes <= 5 ? 'pouco' : '');
+  mostrarAvisoFlutuante(
+    restantes === 0 ? '🍀 Todos os números já foram escolhidos!' : `🍀 Faltam ${restantes} número(s) nesta rifa`,
+    nivel
+  );
+}
+// mostra quantos números ainda podem virar código novo (usado no painel admin)
+function atualizarAvisoGeracao(){
+  const rifa = rifasCache[rifaAlvoGeracao];
+  if(!rifa) return;
+  const disponiveis = numerosDisponiveisParaReserva(rifa);
+  const nivel = disponiveis === 0 ? 'esgotado' : (disponiveis <= 5 ? 'pouco' : '');
+  mostrarAvisoFlutuante(
+    disponiveis === 0 ? '🍀 Não há mais números livres para gerar código' : `🍀 ${disponiveis} número(s) disponível(is) para reservar`,
+    nivel
+  );
+}
+
+/* ---------- ADMIN login ---------- */
+function tentarLoginAdmin(){
+  const senha = document.getElementById('input-senha-admin').value;
+  const erro = document.getElementById('erro-login-admin');
+  if(senha === SENHA_ADMIN){
+    document.getElementById('login-admin').style.display = 'none';
+    document.getElementById('painel-admin').style.display = 'block';
+    erro.textContent = '';
+  } else {
+    erro.textContent = 'Senha incorreta. Tente novamente.';
+  }
+}
+
+/* ---------- ADMIN: criar rifa ---------- */
+function criarNovaRifa(){
+  if(!db) return alert('Configure o Firebase antes de usar (veja o aviso no topo da página).');
+  const nomeInput = document.getElementById('input-nome-rifa');
+  const totalInput = document.getElementById('input-total-rifa');
+  const nome = nomeInput.value.trim() || 'Rifa sem nome';
+  let total = parseInt(totalInput.value, 10);
+  if(!total || total < 2) total = 100;
+
+  const numeros = {};
+  for(let i=1;i<=total;i++) numeros[i] = { status:'livre' };
+
+  db.ref('rifas').push({
+    nome, total, numeros, codigos:{}, status:'aberta', publico:false, ganhador:null,
+    criadaEm: firebase.database.ServerValue.TIMESTAMP
+  });
+
+  nomeInput.value = ''; totalInput.value = 100;
+}
+
+/* ---------- ADMIN: gerar código ---------- */
+function abrirModalGerarCodigo(rifaId){
+  rifaAlvoGeracao = rifaId;
+  document.getElementById('input-nome-participante').value = '';
+  document.getElementById('input-qtd-fichas').value = 1;
+  document.getElementById('erro-gerar-codigo').textContent = '';
+  const rifa = rifasCache[rifaId];
+  const disponiveis = rifa ? numerosDisponiveisParaReserva(rifa) : 0;
+  document.getElementById('disponiveis-gerar-codigo').textContent =
+    disponiveis > 0 ? `Ainda dá para reservar ${disponiveis} número(s) nesta rifa.` : 'Todos os números desta rifa já estão reservados.';
+  document.getElementById('input-qtd-fichas').max = Math.max(disponiveis, 0);
+  showModal('modal-gerar-codigo');
+  atualizarAvisoGeracao();
+}
+function validarFichasModal(){
+  const rifa = rifasCache[rifaAlvoGeracao];
+  const erroEl = document.getElementById('erro-gerar-codigo');
+  if(!rifa){ return; }
+  const disponiveis = numerosDisponiveisParaReserva(rifa);
+  const fichas = parseInt(document.getElementById('input-qtd-fichas').value, 10) || 0;
+  erroEl.textContent = fichas > disponiveis ? `Só restam ${disponiveis} número(s) disponível(is) nesta rifa.` : '';
+  atualizarAvisoGeracao();
+}
+function confirmarGerarCodigo(){
+  const rifa = rifasCache[rifaAlvoGeracao];
+  const erroEl = document.getElementById('erro-gerar-codigo');
+  erroEl.textContent = '';
+  if(!rifa) return;
+
+  const nome = document.getElementById('input-nome-participante').value.trim() || 'Participante';
+  let fichas = parseInt(document.getElementById('input-qtd-fichas').value, 10);
+  if(!fichas || fichas < 1) fichas = 1;
+
+  const disponiveis = numerosDisponiveisParaReserva(rifa);
+  if(disponiveis <= 0){
+    erroEl.textContent = 'Esta rifa já não tem números livres para gerar novos códigos.';
+    return;
+  }
+  if(fichas > disponiveis){
+    erroEl.textContent = `Só restam ${disponiveis} número(s) disponível(is) nesta rifa. Reduza a quantidade de fichas.`;
+    return;
+  }
+
+  let codigo;
+  const existentes = rifa.codigos || {};
+  do{ codigo = gerarCodigoAleatorio(); } while(existentes[codigo]);
+
+  db.ref(`rifas/${rifaAlvoGeracao}/codigos/${codigo}`).set({
+    participante: nome, fichasTotal: fichas, fichasRestantes: fichas
+  });
+
+  hideModal('modal-gerar-codigo');
+  document.getElementById('texto-codigo-gerado').textContent = codigo;
+  showModal('modal-codigo-gerado');
+}
+
+/* ---------- ADMIN: sorteio ---------- */
+function solicitarSorteio(rifaId){
+  pendingSorteioId = rifaId;
+  document.getElementById('input-senha-sorteio').value = '';
+  showModal('modal-senha-sorteio');
+}
+function confirmarSenhaSorteio(){
+  const senha = document.getElementById('input-senha-sorteio').value;
+  const erro = document.getElementById('erro-senha-sorteio');
+  if(senha !== SENHA_ADMIN){ erro.textContent = 'Senha incorreta.'; return; }
+  hideModal('modal-senha-sorteio');
+  executarSorteio(pendingSorteioId);
+}
+function executarSorteio(rifaId){
+  const rifa = rifasCache[rifaId];
+  if(!rifa || rifa.status !== 'aberta' || !rifaCompleta(rifa)) return;
+
+  const ocupados = numerosDaRifa(rifa).filter(n => n.status === 'ocupado');
+  const vencedor = ocupados[Math.floor(Math.random() * ocupados.length)];
+
+  db.ref(`rifas/${rifaId}`).update({
+    status:'encerrada',
+    encerradaEm: firebase.database.ServerValue.TIMESTAMP,
+    ganhador: { numero: vencedor.numero, participante: vencedor.participante, codigo: vencedor.codigo }
+  });
+
+  document.getElementById('resultado-numero-texto').textContent = String(vencedor.numero).padStart(2,'0');
+  document.getElementById('resultado-participante-texto').textContent = 'Número da sorte: ' + vencedor.numero + ' — ' + vencedor.participante + ' 🍀';
+  showModal('modal-resultado');
+}
+function togglePublico(rifaId, atual){
+  db.ref(`rifas/${rifaId}/publico`).set(!atual);
+}
+
+/* ---------- RENDER ADMIN ---------- */
+function renderAdmin(){
+  const todas = listaRifasArray();
+  const abertas = todas.filter(r => r.status === 'aberta');
+  const encerradas = todas.filter(r => r.status === 'encerrada');
+
+  const listaAbertas = document.getElementById('lista-rifas-abertas');
+  listaAbertas.innerHTML = abertas.length === 0
+    ? '<div class="empty"><span class="leaf">🍀</span>Nenhuma rifa aberta no momento. Crie uma acima!</div>'
+    : abertas.map(rifa => {
+        const ocupados = contarOcupados(rifa);
+        const pct = Math.round((ocupados / rifa.total) * 100);
+        const completa = rifaCompleta(rifa);
+        const codigos = rifa.codigos || {};
+        const codigosHtml = Object.keys(codigos).length ? Object.entries(codigos).map(([codigo,c]) => `
+          <div class="list-item">
+            <div class="info"><strong class="mono">${codigo}</strong> — ${c.participante}
+              <small>${c.fichasRestantes} de ${c.fichasTotal} fichas restantes</small>
+            </div>
+          </div>`).join('') : '<p class="subtitle" style="margin:0;">Nenhum código gerado ainda para esta rifa.</p>';
+
+        return `
+          <div class="card" style="background:#fffdfa; box-shadow:none; border:1px solid var(--line);">
+            <div class="list-item" style="border:none; padding:0; margin-bottom:12px;">
+              <div class="info"><strong>${rifa.nome}</strong><small>Criada em ${formatarData(rifa.criadaEm)} · ${ocupados}/${rifa.total} números preenchidos</small></div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div class="progress"><div style="width:${pct}%;"></div></div>
+                <span class="badge badge-open">Aberta</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+              <button class="btn btn-primary btn-sm" onclick="abrirModalGerarCodigo('${rifa.id}')">➕ Gerar código</button>
+              <button class="btn btn-gold btn-sm" ${completa ? '' : 'disabled'} onclick="solicitarSorteio('${rifa.id}')">🔐 Realizar sorteio</button>
+            </div>
+            ${codigosHtml}
+          </div>`;
+      }).join('');
+
+  const listaEncerradas = document.getElementById('lista-rifas-encerradas');
+  listaEncerradas.innerHTML = encerradas.length === 0
+    ? '<div class="empty"><span class="leaf">🏆</span>Nenhum sorteio encerrado ainda.</div>'
+    : encerradas.map(rifa => `
+        <div class="list-item">
+          <div class="info"><strong>${rifa.nome}</strong>
+            <small>Sorteada em ${formatarData(rifa.encerradaEm)} · Número vencedor: <span class="mono">${rifa.ganhador.numero}</span> — ${rifa.ganhador.participante}</small>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span class="badge ${rifa.publico ? 'badge-public' : 'badge-closed'}">${rifa.publico ? 'Pública' : 'Somente admin'}</span>
+            <div class="toggle" onclick="togglePublico('${rifa.id}', ${!!rifa.publico})"><div class="switch ${rifa.publico ? 'on' : ''}"></div>Liberar</div>
+          </div>
+        </div>`).join('');
+}
+
+/* ---------- CONSULTA PÚBLICA (sem código) ---------- */
+function renderSeletorConsulta(){
+  const select = document.getElementById('select-rifa-consulta');
+  const abertas = listaRifasArray().filter(r => r.status === 'aberta');
+  const valorAtual = select.value;
+  select.innerHTML = abertas.length === 0
+    ? '<option value="">Nenhuma rifa aberta no momento</option>'
+    : abertas.map(r => `<option value="${r.id}">${r.nome}</option>`).join('');
+  if(abertas.some(r => r.id === valorAtual)) select.value = valorAtual;
+}
+function renderConsultaPublica(){
+  const select = document.getElementById('select-rifa-consulta');
+  const div = document.getElementById('consulta-publica-conteudo');
+  const rifaId = select.value;
+  const rifa = rifasCache[rifaId];
+  if(!rifa){ div.innerHTML = ''; return; }
+  const ocupados = contarOcupados(rifa);
+  const numeros = numerosDaRifa(rifa);
+  div.innerHTML = `
+    <p style="font-weight:700; color:var(--green-dark); margin:0 0 8px;">${ocupados} de ${rifa.total} números já escolhidos</p>
+    <div class="grid-numeros">
+      ${numeros.map(n => `<div class="ticket somente-leitura ${n.status==='ocupado' ? 'ocupado' : 'livre'}">${String(n.numero).padStart(2,'0')}</div>`).join('')}
+    </div>
+    <div class="legenda">
+      <span><span class="dot" style="background:#fff;border:2px dashed var(--line);"></span> Livre</span>
+      <span><span class="dot" style="background:#EDE7E1;"></span> Já escolhido</span>
+    </div>`;
+  atualizarAvisoParticipar();
+}
+
+/* ---------- PARTICIPANTE ---------- */
+const CHAVE_STORAGE = 'clovergirl_codigo_participante';
+
+function entrarComCodigo(){
+  const input = document.getElementById('input-codigo-participante');
+  const erro = document.getElementById('erro-codigo-participante');
+  const codigo = input.value.trim().toUpperCase();
+  ativarSessaoComCodigo(codigo, erro);
+}
+
+// tenta ativar a sessão com um código; se der certo, salva no navegador para lembrar da próxima vez
+function ativarSessaoComCodigo(codigo, erroEl){
+  let achado = null;
+  for(const [rifaId, rifa] of Object.entries(rifasCache)){
+    if(rifa.codigos && rifa.codigos[codigo]){ achado = { rifaId, codigo }; break; }
+  }
+  if(!achado){
+    if(erroEl) erroEl.textContent = 'Código não encontrado. Confira com a administradora.';
+    return false;
+  }
+  if(erroEl) erroEl.textContent = '';
+  sessaoParticipante = achado;
+  document.getElementById('card-entrar-codigo').style.display = 'none';
+  document.getElementById('card-entrar-cadastro').style.display = 'none';
+  document.getElementById('area-jogo').style.display = 'block';
+  try{ localStorage.setItem(CHAVE_STORAGE, codigo); }catch(e){ /* navegador pode bloquear, sem problema */ }
+  renderCaixaCadastro();
+  renderParticipante();
+  return true;
+}
+
+// ao voltar no site depois, tenta usar automaticamente o último código dessa pessoa neste navegador
+function tentarRestaurarSessaoSalva(){
+  if(sessaoParticipante) return; // já está numa sessão, não sobrescreve
+  let codigoSalvo = null;
+  try{ codigoSalvo = localStorage.getItem(CHAVE_STORAGE); }catch(e){ return; }
+  if(codigoSalvo) ativarSessaoComCodigo(codigoSalvo, null);
+}
+
+function sairDoCodigo(){
+  sessaoParticipante = null;
+  try{ localStorage.removeItem(CHAVE_STORAGE); }catch(e){}
+  document.getElementById('area-jogo').style.display = 'none';
+  document.getElementById('card-entrar-codigo').style.display = 'block';
+  document.getElementById('card-entrar-cadastro').style.display = 'block';
+  document.getElementById('input-codigo-participante').value = '';
+  atualizarAvisoParticipar();
+}
+
+/* ---------- CADASTRO POR WHATSAPP + SENHA (para acessar de qualquer aparelho) ---------- */
+const CHAVE_TELEFONE = 'clovergirl_telefone_participante';
+
+function normalizarTelefone(v){
+  return (v || '').replace(/\D/g, '');
+}
+
+// mostra dentro da área do jogo o mini-formulário para salvar (ou atualizar) o cadastro
+function renderCaixaCadastro(){
+  const div = document.getElementById('caixa-cadastro');
+  if(!div || !sessaoParticipante) return;
+  const telefoneSalvo = (() => { try{ return localStorage.getItem(CHAVE_TELEFONE) || ''; }catch(e){ return ''; } })();
+  div.innerHTML = `
+    <div class="cadastro-box">
+      <div class="titulo">💾 Salve seu acesso (WhatsApp + senha de 4 dígitos) para ver seus números em qualquer aparelho</div>
+      <div class="campos">
+        <div class="field"><input type="text" id="input-telefone-cadastro" placeholder="WhatsApp com DDD" inputmode="numeric" value="${telefoneSalvo}"></div>
+        <div class="field"><input type="password" id="input-pin-cadastro" placeholder="Senha (4 dígitos)" inputmode="numeric" maxlength="4"></div>
+      </div>
+      <div style="margin-top:10px;"><button class="btn btn-ghost btn-sm" onclick="salvarCadastro()">Salvar cadastro</button></div>
+      <div class="msg-erro" id="erro-cadastro"></div>
+      <div class="msg-ok" id="ok-cadastro"></div>
+    </div>`;
+}
+
+function salvarCadastro(){
+  if(!sessaoParticipante || !db) return;
+  const telefone = normalizarTelefone(document.getElementById('input-telefone-cadastro').value);
+  const pin = document.getElementById('input-pin-cadastro').value.trim();
+  const erroEl = document.getElementById('erro-cadastro');
+  const okEl = document.getElementById('ok-cadastro');
+  erroEl.textContent = ''; okEl.textContent = '';
+
+  if(telefone.length < 8){ erroEl.textContent = 'Digite um WhatsApp válido, com DDD.'; return; }
+  if(!/^\d{4}$/.test(pin)){ erroEl.textContent = 'A senha precisa ter exatamente 4 números.'; return; }
+
+  const { rifaId, codigo } = sessaoParticipante;
+  const rifa = rifasCache[rifaId];
+  const codigoObj = rifa && rifa.codigos ? rifa.codigos[codigo] : null;
+  if(!codigoObj) return;
+
+  db.ref('participantes/' + telefone).once('value', snap => {
+    const atual = snap.val();
+    if(atual && atual.pin !== pin){
+      erroEl.textContent = 'Esse WhatsApp já tem cadastro com outra senha.';
+      return;
+    }
+    const rifasVinculadas = (atual && atual.rifas) || {};
+    rifasVinculadas[rifaId] = codigo;
+    db.ref('participantes/' + telefone).set({
+      nome: (atual && atual.nome) || codigoObj.participante,
+      pin,
+      rifas: rifasVinculadas
+    }).then(() => {
+      try{ localStorage.setItem(CHAVE_TELEFONE, telefone); }catch(e){}
+      okEl.textContent = 'Cadastro salvo! Agora é só entrar com esse WhatsApp e senha em qualquer aparelho. 🍀';
+    });
+  });
+}
+
+function entrarComCadastro(){
+  if(!db) return;
+  const telefone = normalizarTelefone(document.getElementById('input-telefone-login').value);
+  const pin = document.getElementById('input-pin-login').value.trim();
+  const erroEl = document.getElementById('erro-login-cadastro');
+  erroEl.textContent = '';
+
+  if(telefone.length < 8 || !/^\d{4}$/.test(pin)){
+    erroEl.textContent = 'Confira o WhatsApp e a senha (4 dígitos).';
+    return;
+  }
+
+  db.ref('participantes/' + telefone).once('value', snap => {
+    const dados = snap.val();
+    if(!dados || dados.pin !== pin){
+      erroEl.textContent = 'WhatsApp ou senha incorretos.';
+      return;
+    }
+    try{ localStorage.setItem(CHAVE_TELEFONE, telefone); }catch(e){}
+    const rifaIds = Object.keys(dados.rifas || {});
+    if(rifaIds.length === 0){
+      erroEl.textContent = 'Não encontramos nenhuma rifa vinculada a esse cadastro ainda.';
+      return;
+    }
+    if(rifaIds.length === 1){
+      ativarSessaoComCodigo(dados.rifas[rifaIds[0]], null);
+    } else {
+      mostrarSeletorDeRifasCadastro(dados.rifas);
+    }
+  });
+}
+
+function mostrarSeletorDeRifasCadastro(rifasMap){
+  const lista = document.getElementById('lista-rifas-cadastro');
+  lista.innerHTML = Object.entries(rifasMap).map(([rifaId, codigo]) => {
+    const rifa = rifasCache[rifaId];
+    const nomeRifa = rifa ? rifa.nome : 'Rifa';
+    return `<div class="rifa-escolha-item" onclick="escolherRifaDoCadastro('${rifaId}','${codigo}')">
+      <strong>${nomeRifa}</strong>
+      <span class="badge ${rifa && rifa.status === 'encerrada' ? 'badge-closed' : 'badge-open'}">${rifa && rifa.status === 'encerrada' ? 'Encerrada' : 'Aberta'}</span>
+    </div>`;
+  }).join('');
+  showModal('modal-escolher-rifa-cadastro');
+}
+function escolherRifaDoCadastro(rifaId, codigo){
+  hideModal('modal-escolher-rifa-cadastro');
+  ativarSessaoComCodigo(codigo, null);
+}
+
+function escolherNumero(numero){
+  if(!sessaoParticipante || !db) return;
+  const { rifaId, codigo } = sessaoParticipante;
+  const rifa = rifasCache[rifaId];
+  const codigoObj = rifa && rifa.codigos ? rifa.codigos[codigo] : null;
+  if(!rifa || !codigoObj || rifa.status !== 'aberta') return;
+  if(codigoObj.fichasRestantes <= 0) return;
+
+  const refNumero = db.ref(`rifas/${rifaId}/numeros/${numero}`);
+  refNumero.transaction(atual => {
+    if(atual && atual.status === 'ocupado') return; // já ocupado por outra pessoa, aborta
+    return { status:'ocupado', codigo, participante: codigoObj.participante };
+  }, (erro, committed) => {
+    if(erro || !committed) return;
+    // desconta a ficha só se a reserva do número deu certo
+    db.ref(`rifas/${rifaId}/codigos/${codigo}/fichasRestantes`).transaction(f => {
+      if(f === undefined || f === null) return f;
+      if(f <= 0) return; // sem fichas, aborta (não deveria acontecer)
+      return f - 1;
+    });
+  });
+}
+
+function renderParticipante(){
+  if(!sessaoParticipante) return;
+  const { rifaId, codigo } = sessaoParticipante;
+  const rifa = rifasCache[rifaId];
+  if(!rifa) return;
+  const codigoObj = rifa.codigos ? rifa.codigos[codigo] : null;
+  if(!codigoObj) return;
+
+  document.getElementById('titulo-rifa-participante').textContent = rifa.nome;
+  document.getElementById('status-rifa-participante').textContent =
+    rifa.status === 'aberta' ? 'Escolha seus números da sorte abaixo. Bora, ' + codigoObj.participante + '! 🍀' : 'Esta rifa já foi sorteada.';
+  document.getElementById('fichas-restantes').textContent = codigoObj.fichasRestantes;
+
+  const numeros = numerosDaRifa(rifa);
+  const meusNumeros = numeros.filter(n => n.status === 'ocupado' && n.codigo === codigo).map(n => n.numero).sort((a,b) => a-b);
+  const divMeusNumeros = document.getElementById('meus-numeros-participante');
+  divMeusNumeros.innerHTML = meusNumeros.length > 0
+    ? `<div class="meus-numeros">
+        <div class="titulo">🎀 Seus números da sorte (${meusNumeros.length})</div>
+        <div class="chips-numeros">${meusNumeros.map(n => `<span class="chip-numero">${String(n).padStart(2,'0')}</span>`).join('')}</div>
+      </div>`
+    : `<div class="meus-numeros vazio">Você ainda não escolheu nenhum número. Toque em um número livre na grade abaixo 👇</div>`;
+
+  const bannerCompleta = document.getElementById('banner-completa');
+  bannerCompleta.innerHTML = (rifa.status === 'aberta' && rifaCompleta(rifa))
+    ? '<div class="lock-banner">🔐 Todos os números foram preenchidos! O sorteio será liberado pela administradora em breve.</div>' : '';
+
+  const bannerResultado = document.getElementById('banner-resultado');
+  if(rifa.status === 'encerrada'){
+    const ganhou = rifa.ganhador.codigo === codigo;
+    bannerResultado.innerHTML = `<div class="lock-banner" style="background:var(--pink-pale); border-color:var(--pink); color:#5c2b41;">
+      🎉 Sorteio realizado! Número da sorte: <strong>${rifa.ganhador.numero}</strong> — ${rifa.ganhador.participante}
+      ${ganhou ? '<br><strong>Parabéns, você ganhou! 🍀✨</strong>' : ''}</div>`;
+  } else { bannerResultado.innerHTML = ''; }
+
+  const grid = document.getElementById('grid-participante');
+  grid.innerHTML = numerosDaRifa(rifa).map(n => {
+    let classe = 'livre';
+    if(rifa.status === 'encerrada' && rifa.ganhador.numero === n.numero) classe = 'vencedor';
+    else if(n.status === 'ocupado' && n.codigo === codigo) classe = 'meu';
+    else if(n.status === 'ocupado') classe = 'ocupado';
+    return `<div class="ticket ${classe}" onclick="escolherNumero(${n.numero})">${String(n.numero).padStart(2,'0')}</div>`;
+  }).join('');
+
+  atualizarAvisoParticipar();
+}
+
+/* ---------- SORTEIOS ANTERIORES (público) ---------- */
+function renderAnteriores(){
+  const publicos = listaRifasArray().filter(r => r.status === 'encerrada' && r.publico);
+  const lista = document.getElementById('lista-anteriores-publico');
+  lista.innerHTML = publicos.length === 0
+    ? '<div class="empty"><span class="leaf">🍀</span>Nenhum sorteio liberado para consulta pública ainda.</div>'
+    : publicos.map(rifa => `
+        <div class="list-item">
+          <div class="info"><strong>${rifa.nome}</strong><small>Sorteada em ${formatarData(rifa.encerradaEm)} · ${rifa.total} números</small></div>
+          <div style="text-align:right;">
+            <div class="mono" style="font-size:20px; font-weight:700; color:var(--green-dark);">${rifa.ganhador.numero}</div>
+            <small style="color:var(--muted);">${rifa.ganhador.participante}</small>
+          </div>
+        </div>`).join('');
+}
+</script>
+</body>
+</html>
